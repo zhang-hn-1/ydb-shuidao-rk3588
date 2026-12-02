@@ -1,0 +1,64 @@
+name: Build RiceGuard Android APK
+
+on:
+  push:
+    branches: ['codex/riceguard-android-apk-20261202']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PUB_HOSTED_URL: https://pub.dev
+      FLUTTER_STORAGE_BASE_URL: https://storage.googleapis.com
+    steps:
+      - name: Fetch original Flutter application and Flutter toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/KTlinyili/ydb-shuidao-main.git "$RUNNER_TEMP/riceguard-source"
+          git -C "$RUNNER_TEMP/riceguard-source" fetch --depth 1 origin 3dcccc589ad9a9a0040a33df76dcf012a9e7a967
+          git -C "$RUNNER_TEMP/riceguard-source" checkout --detach 3dcccc589ad9a9a0040a33df76dcf012a9e7a967
+          git clone --branch 3.35.7 --depth 1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Assemble network-enabled ARM64 debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          flutter config --no-analytics
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter --version
+          flutter precache --android
+
+          cd "$RUNNER_TEMP/riceguard-source/mobile"
+          # Adapt build infrastructure to the runner. Flutter UI and assets remain upstream.
+          sed -i 's|https://pub.flutter-io.cn|https://pub.dev|g' pubspec.lock
+          sed -i '/maven.aliyun.com/d' android/settings.gradle android/build.gradle
+          sed -i 's/id "com.android.application" version "8.1.0"/id "com.android.application" version "8.7.3"/; s/id "org.jetbrains.kotlin.android" version "1.8.22"/id "org.jetbrains.kotlin.android" version "2.1.0"/' android/settings.gradle
+          sed -i '/^distributionUrl=/c\distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-bin.zip' android/gradle/wrapper/gradle-wrapper.properties
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          flutter pub get
+          flutter build apk --debug --target-platform android-arm64
+          git -C "$RUNNER_TEMP/riceguard-source" diff --exit-code -- mobile/lib mobile/assets
+
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          output="$GITHUB_WORKSPACE/output/RiceGuard-Android-arm64.apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$output"
+          unzip -tq "$output"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$output"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$output" | grep -F "package: name='com.example.riceguard'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions "$output" | grep -F 'android.permission.INTERNET'
+          (cd "$GITHUB_WORKSPACE/output" && sha256sum RiceGuard-Android-arm64.apk > SHA256SUMS)
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiceGuard-Android-arm64
+          path: output/*
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
