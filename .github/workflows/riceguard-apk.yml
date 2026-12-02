@@ -1,4 +1,4 @@
-name: Build RiceGuard Android APK
+name: Build RiceGuard Android connection APK
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           git clone --branch 3.24.5 --depth 1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = dec2ee5c1f98f8e84a7d5380c05eb8a3d0a81668
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Assemble network-enabled ARM64 debug APK
+      - name: Build and verify the Android Share-to-RiceGuard configuration
         shell: bash
         run: |
           set -euo pipefail
@@ -47,21 +47,71 @@ jobs:
             "$sdkmanager_bin" 'platforms;android-35' 'build-tools;35.0.0'
           fi
           flutter pub get
-          flutter build apk --debug --target-platform android-arm64
-          git -C "$RUNNER_TEMP/riceguard-source" diff --exit-code -- mobile/lib mobile/assets
+          base64 --decode <<'B64' > test/api_setup_test.dart
+          aW1wb3J0ICdwYWNrYWdlOmZsdXR0ZXIvc2VydmljZXMuZGFydCc7CmltcG9ydCAncGFja2FnZTpmbHV0dGVyX3Rlc3QvZmx1dHRlcl90ZXN0LmRhcnQnOwppbXBvcnQgJ3BhY2thZ2U6cmljZWd1YXJkL3NlcnZpY2VzL2FwaV9zZXJ2aWNlLmRhcnQnOwppbXBvcnQgJ3BhY2thZ2U6cmljZWd1YXJkL3NlcnZpY2VzL2FwaV9zZXR1cC5kYXJ0JzsKaW1wb3J0ICdwYWNrYWdlOnNoYXJlZF9wcmVmZXJlbmNlcy9zaGFyZWRfcHJlZmVyZW5jZXMuZGFydCc7Cgp2b2lkIG1haW4oKSB7CiAgVGVzdFdpZGdldHNGbHV0dGVyQmluZGluZy5lbnN1cmVJbml0aWFsaXplZCgpOwogIGZpbmFsIHRpY2tldCA9IExpc3QuZmlsbGVkKDQzLCAnYScpLmpvaW4oKTsKICBmaW5hbCBmaXJzdEFkZHJlc3MgPSAnaHR0cHM6Ly9yaWNlZ3VhcmQtZXhhbXBsZS50cnljbG91ZGZsYXJlLmNvbS9tb2JpbGUvJHRpY2tldCc7CiAgZmluYWwgc2Vjb25kQWRkcmVzcyA9ICdodHRwczovL3JpY2VndWFyZC1uZXh0LnRyeWNsb3VkZmxhcmUuY29tL21vYmlsZS8kdGlja2V0JzsKICBmaW5hbCBtZXNzZW5nZXIgPQogICAgICBUZXN0RGVmYXVsdEJpbmFyeU1lc3NlbmdlckJpbmRpbmcuaW5zdGFuY2UuZGVmYXVsdEJpbmFyeU1lc3NlbmdlcjsKCiAgdGVzdCgncmVhZHMgdGhlIGV4aXN0aW5nIHRleHQgZmlsZSBpbmNsdWRpbmcgQk9NIGFuZCBXaW5kb3dzIGxpbmUgZW5kaW5ncycsICgpIHsKICAgIGV4cGVjdChwYXJzZVNoYXJlZEFwaUFkZHJlc3MoJ1x1RkVGRiRmaXJzdEFkZHJlc3NcclxuJyksIGZpcnN0QWRkcmVzcyk7CiAgfSk7CgogIHRlc3QoJ3JlamVjdHMgaW5zZWN1cmUsIHVucmVsYXRlZCwgb3IgbWFsZm9ybWVkIGFkZHJlc3NlcycsICgpIHsKICAgIGV4cGVjdChwYXJzZVNoYXJlZEFwaUFkZHJlc3MoZmlyc3RBZGRyZXNzLnJlcGxhY2VGaXJzdCgnaHR0cHM6JywgJ2h0dHA6JykpLCBpc051bGwpOwogICAgZXhwZWN0KHBhcnNlU2hhcmVkQXBpQWRkcmVzcyhmaXJzdEFkZHJlc3MucmVwbGFjZUZpcnN0KCd0cnljbG91ZGZsYXJlLmNvbScsICdleGFtcGxlLmNvbScpKSwgaXNOdWxsKTsKICAgIGV4cGVjdChwYXJzZVNoYXJlZEFwaUFkZHJlc3MoJyRmaXJzdEFkZHJlc3MvaGVhbHRoJyksIGlzTnVsbCk7CiAgICBleHBlY3QocGFyc2VTaGFyZWRBcGlBZGRyZXNzKCckZmlyc3RBZGRyZXNzP3g9MScpLCBpc051bGwpOwogICAgZXhwZWN0KHBhcnNlU2hhcmVkQXBpQWRkcmVzcygnU29tZSB0ZXh0OiAkZmlyc3RBZGRyZXNzJyksIGlzTnVsbCk7CiAgICBleHBlY3QocGFyc2VTaGFyZWRBcGlBZGRyZXNzKCdodHRwczovL3JpY2VndWFyZC1leGFtcGxlLnRyeWNsb3VkZmxhcmUuY29tL21vYmlsZS9zaG9ydCcpLCBpc051bGwpOwogIH0pOwoKICB0ZXN0KCdhcHBsaWVzIHRoZSBzaGFyZWQgY29uZmlndXJhdGlvbiBhbmQgbG9hZHMgaXQgYWdhaW4gb24gYSBub3JtYWwgc3RhcnQnLCAoKSBhc3luYyB7CiAgICBTaGFyZWRQcmVmZXJlbmNlcy5zZXRNb2NrSW5pdGlhbFZhbHVlcyh7J2FwaV9iYXNlX3VybCc6IGZpcnN0QWRkcmVzc30pOwogICAgbWVzc2VuZ2VyLnNldE1vY2tNZXRob2RDYWxsSGFuZGxlcihhcGlTZXR1cENoYW5uZWwsIChjYWxsKSBhc3luYyB7CiAgICAgIGV4cGVjdChjYWxsLm1ldGhvZCwgJ2luaXRpYWxTaGFyZWRBZGRyZXNzJyk7CiAgICAgIHJldHVybiBzZWNvbmRBZGRyZXNzOwogICAgfSk7CiAgICBhd2FpdCBpbml0aWFsaXplQXBpU2V0dXAoKTsKICAgIGV4cGVjdChBcGlTZXJ2aWNlLmJhc2VVcmwsIHNlY29uZEFkZHJlc3MpOwogICAgZXhwZWN0KChhd2FpdCBTaGFyZWRQcmVmZXJlbmNlcy5nZXRJbnN0YW5jZSgpKS5nZXRTdHJpbmcoJ2FwaV9iYXNlX3VybCcpLCBzZWNvbmRBZGRyZXNzKTsKCiAgICBBcGlTZXJ2aWNlLmJhc2VVcmwgPSAnaHR0cHM6Ly90ZW1wb3JhcnkuaW52YWxpZCc7CiAgICBtZXNzZW5nZXIuc2V0TW9ja01ldGhvZENhbGxIYW5kbGVyKGFwaVNldHVwQ2hhbm5lbCwgKGNhbGwpIGFzeW5jID0+IG51bGwpOwogICAgYXdhaXQgaW5pdGlhbGl6ZUFwaVNldHVwKCk7CiAgICBleHBlY3QoQXBpU2VydmljZS5iYXNlVXJsLCBzZWNvbmRBZGRyZXNzKTsKICB9KTsKfQo=
+          B64
+          if flutter test test/api_setup_test.dart > "${RUNNER_TEMP}/riceguard-api-red.log" 2>&1; then
+            echo 'API-configuration coverage unexpectedly passed on the original checkout' >&2
+            exit 1
+          fi
+          grep -E "Error when reading 'lib/services/api_setup.dart'|Not found: 'package:riceguard/services/api_setup.dart'" "${RUNNER_TEMP}/riceguard-api-red.log" || { tail -80 "${RUNNER_TEMP}/riceguard-api-red.log"; exit 1; }
+          base64 --decode <<'B64' > lib/services/api_setup.dart
+          aW1wb3J0ICdwYWNrYWdlOmZsdXR0ZXIvc2VydmljZXMuZGFydCc7CgppbXBvcnQgJ2FwaV9zZXJ2aWNlLmRhcnQnOwoKY29uc3QgYXBpU2V0dXBDaGFubmVsID0gTWV0aG9kQ2hhbm5lbCgncmljZWd1YXJkL2FwaV9zZXR1cCcpOwpmaW5hbCBfcGhvbmVCYXNlID0gUmVnRXhwKAogIHInXmh0dHBzOi8vW2EtejAtOV0rKD86LVthLXowLTldKykqXC50cnljbG91ZGZsYXJlXC5jb20vbW9iaWxlL1thLXpBLVowLTlfLV17NDAsNjB9JCcsCik7CgpTdHJpbmc/IHBhcnNlU2hhcmVkQXBpQWRkcmVzcyhPYmplY3Q/IGlucHV0KSB7CiAgaWYgKGlucHV0IGlzISBTdHJpbmcgfHwgaW5wdXQubGVuZ3RoID4gMjA0OCkgcmV0dXJuIG51bGw7CiAgdmFyIHZhbHVlID0gaW5wdXQudHJpbSgpOwogIGlmICh2YWx1ZS5zdGFydHNXaXRoKCdcdUZFRkYnKSkgdmFsdWUgPSB2YWx1ZS5zdWJzdHJpbmcoMSkudHJpbSgpOwogIHJldHVybiBfcGhvbmVCYXNlLmhhc01hdGNoKHZhbHVlKSA/IHZhbHVlIDogbnVsbDsKfQoKRnV0dXJlPHZvaWQ+IF9hcHBseUFwaUFkZHJlc3MoT2JqZWN0PyBpbnB1dCkgYXN5bmMgewogIGZpbmFsIGFkZHJlc3MgPSBwYXJzZVNoYXJlZEFwaUFkZHJlc3MoaW5wdXQpOwogIGlmIChhZGRyZXNzICE9IG51bGwpIGF3YWl0IEFwaVNlcnZpY2Uuc2V0QmFzZVVybChhZGRyZXNzKTsKfQoKRnV0dXJlPHZvaWQ+IGluaXRpYWxpemVBcGlTZXR1cCgpIGFzeW5jIHsKICBhd2FpdCBBcGlTZXJ2aWNlLmluaXQoKTsKICBhcGlTZXR1cENoYW5uZWwuc2V0TWV0aG9kQ2FsbEhhbmRsZXIoKGNhbGwpIGFzeW5jIHsKICAgIGlmIChjYWxsLm1ldGhvZCA9PSAnYXBwbHlTaGFyZWRBZGRyZXNzJykgewogICAgICBhd2FpdCBfYXBwbHlBcGlBZGRyZXNzKGNhbGwuYXJndW1lbnRzKTsKICAgIH0KICB9KTsKICB0cnkgewogICAgYXdhaXQgX2FwcGx5QXBpQWRkcmVzcygKICAgICAgYXdhaXQgYXBpU2V0dXBDaGFubmVsLmludm9rZU1ldGhvZDxTdHJpbmc+KCdpbml0aWFsU2hhcmVkQWRkcmVzcycpLAogICAgKTsKICB9IG9uIE1pc3NpbmdQbHVnaW5FeGNlcHRpb24gewogICAgLy8gQW5kcm9pZCBzdXBwbGllcyBzaGFyZWQgYWRkcmVzc2VzLiBPdGhlciBwbGF0Zm9ybXMga2VlcCB0aGVpciBzYXZlZCBjb25maWd1cmF0aW9uLgogIH0KfQo=
+          B64
+          base64 --decode <<'B64' > android/app/src/main/kotlin/com/example/riceguard/MainActivity.kt
+          cGFja2FnZSBjb20uZXhhbXBsZS5yaWNlZ3VhcmQKCmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuSW50ZW50CmltcG9ydCBhbmRyb2lkLm5ldC5VcmkKaW1wb3J0IGlvLmZsdXR0ZXIuZW1iZWRkaW5nLmFuZHJvaWQuRmx1dHRlckFjdGl2aXR5CmltcG9ydCBpby5mbHV0dGVyLmVtYmVkZGluZy5lbmdpbmUuRmx1dHRlckVuZ2luZQppbXBvcnQgaW8uZmx1dHRlci5wbHVnaW4uY29tbW9uLk1ldGhvZENoYW5uZWwKaW1wb3J0IGphdmEuaW8uSW5wdXRTdHJlYW0KaW1wb3J0IGphdmEudXRpbC5jb25jdXJyZW50LkV4ZWN1dG9ycwoKY2xhc3MgTWFpbkFjdGl2aXR5IDogRmx1dHRlckFjdGl2aXR5KCkgewogICAgcHJpdmF0ZSB2YWwgcmVhZGVyID0gRXhlY3V0b3JzLm5ld1NpbmdsZVRocmVhZEV4ZWN1dG9yKCkKICAgIHByaXZhdGUgdmFyIGFkZHJlc3NDaGFubmVsOiBNZXRob2RDaGFubmVsPyA9IG51bGwKCiAgICBvdmVycmlkZSBmdW4gY29uZmlndXJlRmx1dHRlckVuZ2luZShmbHV0dGVyRW5naW5lOiBGbHV0dGVyRW5naW5lKSB7CiAgICAgICAgc3VwZXIuY29uZmlndXJlRmx1dHRlckVuZ2luZShmbHV0dGVyRW5naW5lKQogICAgICAgIGFkZHJlc3NDaGFubmVsID0gTWV0aG9kQ2hhbm5lbChmbHV0dGVyRW5naW5lLmRhcnRFeGVjdXRvci5iaW5hcnlNZXNzZW5nZXIsICJyaWNlZ3VhcmQvYXBpX3NldHVwIikKICAgICAgICBhZGRyZXNzQ2hhbm5lbD8uc2V0TWV0aG9kQ2FsbEhhbmRsZXIgeyBjYWxsLCByZXN1bHQgLT4KICAgICAgICAgICAgaWYgKGNhbGwubWV0aG9kID09ICJpbml0aWFsU2hhcmVkQWRkcmVzcyIpIHsKICAgICAgICAgICAgICAgIHJlYWRTaGFyZWRBZGRyZXNzKGludGVudCkgeyBhZGRyZXNzIC0+IHJlc3VsdC5zdWNjZXNzKGFkZHJlc3MpIH0KICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIHJlc3VsdC5ub3RJbXBsZW1lbnRlZCgpCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uTmV3SW50ZW50KGludGVudDogSW50ZW50KSB7CiAgICAgICAgc3VwZXIub25OZXdJbnRlbnQoaW50ZW50KQogICAgICAgIHNldEludGVudChpbnRlbnQpCiAgICAgICAgcmVhZFNoYXJlZEFkZHJlc3MoaW50ZW50KSB7IGFkZHJlc3MgLT4KICAgICAgICAgICAgaWYgKGFkZHJlc3MgIT0gbnVsbCkgYWRkcmVzc0NoYW5uZWw/Lmludm9rZU1ldGhvZCgiYXBwbHlTaGFyZWRBZGRyZXNzIiwgYWRkcmVzcykKICAgICAgICB9CiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIGNsZWFuVXBGbHV0dGVyRW5naW5lKGZsdXR0ZXJFbmdpbmU6IEZsdXR0ZXJFbmdpbmUpIHsKICAgICAgICBhZGRyZXNzQ2hhbm5lbD8uc2V0TWV0aG9kQ2FsbEhhbmRsZXIobnVsbCkKICAgICAgICBhZGRyZXNzQ2hhbm5lbCA9IG51bGwKICAgICAgICBzdXBlci5jbGVhblVwRmx1dHRlckVuZ2luZShmbHV0dGVyRW5naW5lKQogICAgfQoKICAgIG92ZXJyaWRlIGZ1biBvbkRlc3Ryb3koKSB7CiAgICAgICAgcmVhZGVyLnNodXRkb3duTm93KCkKICAgICAgICBzdXBlci5vbkRlc3Ryb3koKQogICAgfQoKICAgIHByaXZhdGUgZnVuIHJlYWRTaGFyZWRBZGRyZXNzKG1lc3NhZ2U6IEludGVudD8sIGRlbGl2ZXI6IChTdHJpbmc/KSAtPiBVbml0KSB7CiAgICAgICAgaWYgKG1lc3NhZ2U/LmFjdGlvbiAhPSBJbnRlbnQuQUNUSU9OX1NFTkQgfHwgbWVzc2FnZS50eXBlICE9ICJ0ZXh0L3BsYWluIikgewogICAgICAgICAgICBkZWxpdmVyKG51bGwpCiAgICAgICAgICAgIHJldHVybgogICAgICAgIH0KICAgICAgICByZWFkZXIuZXhlY3V0ZSB7CiAgICAgICAgICAgIHZhbCBhZGRyZXNzID0gcnVuQ2F0Y2hpbmcgeyByZWFkTWVzc2FnZShtZXNzYWdlKSB9LmdldE9yTnVsbCgpCiAgICAgICAgICAgIHJ1bk9uVWlUaHJlYWQgewogICAgICAgICAgICAgICAgaWYgKCFpc0Rlc3Ryb3llZCkgZGVsaXZlcihhZGRyZXNzKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIEBTdXBwcmVzcygiREVQUkVDQVRJT04iKQogICAgcHJpdmF0ZSBmdW4gcmVhZE1lc3NhZ2UobWVzc2FnZTogSW50ZW50KTogU3RyaW5nPyB7CiAgICAgICAgdmFsIHNoYXJlZFRleHQgPSBtZXNzYWdlLmdldENoYXJTZXF1ZW5jZUV4dHJhKEludGVudC5FWFRSQV9URVhUKT8udG9TdHJpbmcoKQogICAgICAgIGlmIChzaGFyZWRUZXh0ICE9IG51bGwpIHJldHVybiBzaGFyZWRUZXh0LnRha2VJZiB7IGl0Lmxlbmd0aCA8PSAyMDQ4IH0KICAgICAgICB2YWwgY2xpcCA9IG1lc3NhZ2UuY2xpcERhdGEKICAgICAgICB2YWwgc3RyZWFtID0gbWVzc2FnZS5nZXRQYXJjZWxhYmxlRXh0cmE8VXJpPihJbnRlbnQuRVhUUkFfU1RSRUFNKQogICAgICAgICAgICA/OiBjbGlwPy50YWtlSWYgeyBpdC5pdGVtQ291bnQgPiAwIH0/LmdldEl0ZW1BdCgwKT8udXJpCiAgICAgICAgaWYgKHN0cmVhbT8uc2NoZW1lICE9ICJjb250ZW50IikgcmV0dXJuIG51bGwKICAgICAgICByZXR1cm4gY29udGVudFJlc29sdmVyLm9wZW5JbnB1dFN0cmVhbShzdHJlYW0pPy51c2UgeyByZWFkVGV4dChpdCkgfQogICAgfQoKICAgIHByaXZhdGUgZnVuIHJlYWRUZXh0KGlucHV0OiBJbnB1dFN0cmVhbSk6IFN0cmluZz8gewogICAgICAgIHZhbCBieXRlcyA9IEJ5dGVBcnJheSgyMDQ5KQogICAgICAgIHZhciBvZmZzZXQgPSAwCiAgICAgICAgd2hpbGUgKG9mZnNldCA8IGJ5dGVzLnNpemUpIHsKICAgICAgICAgICAgdmFsIHJlYWQgPSBpbnB1dC5yZWFkKGJ5dGVzLCBvZmZzZXQsIGJ5dGVzLnNpemUgLSBvZmZzZXQpCiAgICAgICAgICAgIGlmIChyZWFkIDw9IDApIGJyZWFrCiAgICAgICAgICAgIG9mZnNldCArPSByZWFkCiAgICAgICAgfQogICAgICAgIHJldHVybiBpZiAob2Zmc2V0ID4gMjA0OCkgbnVsbCBlbHNlIFN0cmluZyhieXRlcywgMCwgb2Zmc2V0LCBDaGFyc2V0cy5VVEZfOCkKICAgIH0KfQo=
+          B64
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          def replace_once(filename, original, value):
+              path = Path(filename)
+              previous = path.read_text(encoding='utf-8')
+              if previous.count(original) != 1:
+                  raise SystemExit(f'Unexpected upstream source in {filename}')
+              path.write_text(previous.replace(original, value, 1), encoding='utf-8')
+          
+          replace_once('lib/main.dart', "import 'app/router.dart';", "import 'app/router.dart';\nimport 'services/api_setup.dart';")
+          replace_once('lib/main.dart', 'void main() {', 'Future<void> main() async {\n  WidgetsFlutterBinding.ensureInitialized();\n  await initializeApiSetup();')
+          manifest = 'android/app/src/main/AndroidManifest.xml'
+          replace_once(manifest, '    <application', '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application')
+          replace_once(manifest, 'android:label="riceguard"', 'android:label="RiceGuard 联调"')
+          replace_once(manifest, 'android:name=".MainActivity"', 'android:name="com.example.riceguard.MainActivity"')
+          replace_once(manifest, '        </activity>', '''            <intent-filter>
+                          <action android:name="android.intent.action.SEND"/>
+                          <category android:name="android.intent.category.DEFAULT"/>
+                          <data android:mimeType="text/plain"/>
+                      </intent-filter>
+                  </activity>''')
+          replace_once('android/app/build.gradle', 'applicationId = "com.example.riceguard"', 'applicationId = "com.example.riceguard.connected"')
+          PY
+          flutter test test/api_setup_test.dart --reporter expanded
+          flutter build apk --release --target-platform android-arm64
+          git -C "$RUNNER_TEMP/riceguard-source" diff --exit-code -- mobile/lib/pages mobile/lib/widgets mobile/lib/app mobile/assets
 
           mkdir -p "$GITHUB_WORKSPACE/output"
-          output="$GITHUB_WORKSPACE/output/RiceGuard-Android-arm64.apk"
-          cp build/app/outputs/flutter-apk/app-debug.apk "$output"
+          output="$GITHUB_WORKSPACE/output/RiceGuard-Connect-arm64.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$output"
           unzip -tq "$output"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$output"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$output" | grep -F "package: name='com.example.riceguard'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$output" | grep -F "package: name='com.example.riceguard.connected'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions "$output" | grep -F 'android.permission.INTERNET'
-          (cd "$GITHUB_WORKSPACE/output" && sha256sum RiceGuard-Android-arm64.apk > SHA256SUMS)
+          python3 - "$output" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          
+          with ZipFile(sys.argv[1]) as apk:
+              manifest = apk.read('AndroidManifest.xml')
+              for value in ('com.example.riceguard.connected', 'android.intent.action.SEND', 'text/plain', 'android.permission.INTERNET'):
+                  assert value.encode() in manifest or value.encode('utf-16le') in manifest, value
+              assert 'lib/arm64-v8a/libflutter.so' in apk.namelist()
+              print('Signed APK supports text sharing, ARM64 and the Internet permission.')
+          PY
+          (cd "$GITHUB_WORKSPACE/output" && sha256sum RiceGuard-Connect-arm64.apk > SHA256SUMS)
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: RiceGuard-Android-arm64
+          name: RiceGuard-Connect-arm64
           path: output/*
           retention-days: 3
           if-no-files-found: error
